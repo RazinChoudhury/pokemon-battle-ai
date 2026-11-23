@@ -24,11 +24,11 @@ class Demo:
         ttk.Label(main, text='Three teammates. Hidden move choices. Probability-weighted lookahead.').pack(anchor='w', pady=(4, 16))
         controls = ttk.Frame(main)
         controls.pack(fill='x')
-        self.depth = tk.StringVar(value='2')
+        self.depth = tk.StringVar(value='3')
         ttk.Label(controls, text='Search depth').pack(side='left')
         ttk.Combobox(controls, textvariable=self.depth, values=('1','2','3','4'), state='readonly', width=4).pack(side='left', padx=8)
         ttk.Label(controls, text='AI assumes').pack(side='left')
-        self.model = tk.StringVar(value='worst-case')
+        self.model = tk.StringVar(value='blend')
         ttk.Combobox(controls, textvariable=self.model, values=OPPONENT_MODELS, state='readonly', width=11).pack(side='left', padx=(8, 16))
         ttk.Label(controls, text='Opponent').pack(side='left')
         self.opponent = tk.StringVar(value='Greedy')
@@ -39,7 +39,7 @@ class Demo:
         ttk.Button(controls, text='Knockout example', command=self.scenario).pack(side='left', padx=8)
         examples = ttk.Frame(main)
         examples.pack(fill='x', pady=(8,0))
-        for name in ('Switch', 'Focus'):
+        for name in ('Switch', 'Focus', 'Model comparison'):
             ttk.Button(examples, text=name + ' example', command=lambda n=name: self.load_example(n)).pack(side='left', padx=(0,8))
         self.status = ttk.Label(main, text='')
         self.status.pack(anchor='w', pady=14)
@@ -86,6 +86,11 @@ class Demo:
                                f"With depth {self.depth.get()} and '{self.model.get()}', the AI would pick: {action}\n"
                                f"Scores (larger is better): {details['scores']}\n"
                                'Scores are heuristic utilities, not probabilities of winning.\n')
+        if name == 'Model comparison':
+            depth = int(self.depth.get())
+            for model in ('worst-case', 'blend'):
+                choice = Search(depth, opponent=model).choose(self.state, 0, None)[0]
+                self.log.insert('end', f'  depth {depth}, {model}: {choice}\n')
         self.render()
 
     def render(self):

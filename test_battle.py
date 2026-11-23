@@ -124,11 +124,22 @@ class Rules(unittest.TestCase):
         from pathlib import Path
         data = json.loads((Path(__file__).parent / 'scenarios.json').read_text())
         for name, d in data.items():
+            if name == 'Model comparison':
+                continue
             state = replace(State(), hp=tuple(d['hp']), active=tuple(d['active']),
                             boosted=tuple(d['boosted']), tie_side=d['tie_side'])
             for model in ('worst-case', 'blend'):
                 for depth in (2, 3):
                     self.assertEqual(Search(depth, opponent=model).choose(state,0,None)[0].kind, name)
+
+    def test_model_comparison_preset_disagrees_at_depth3(self):
+        import json
+        from pathlib import Path
+        d = json.loads((Path(__file__).parent / 'scenarios.json').read_text())['Model comparison']
+        state = replace(State(), hp=tuple(d['hp']), active=tuple(d['active']),
+                        boosted=tuple(d['boosted']), tie_side=d['tie_side'])
+        self.assertEqual(Search(3, opponent='worst-case').choose(state,0,None)[0].kind, 'Switch')
+        self.assertEqual(Search(3, opponent='blend').choose(state,0,None)[0].kind, 'Surge')
 
     def test_sampled_outcomes_follow_distribution(self):
         # A fixed seed gives a reproducible frequency check, with generous tolerance.

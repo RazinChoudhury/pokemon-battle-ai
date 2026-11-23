@@ -20,7 +20,7 @@ python3.14 -m unittest -v
 python3.14 experiments.py --seed-start 100 --games 200 --depths 2 3 --models v1-original worst-case random blend --output-dir results_v2_heldout
 ```
 
-In the viewer, choose depth 1-4, what the AI assumes about its opponent (worst-case, random, or blend), the actual baseline, and click Next round. During a forced replacement the side that is not replacing is shown as waiting. Presets show a safe knockout, switching, and using Focus. The Switch and Focus presets automatically select depth 2. A new battle resets the random seed to 42. Running the same settings reproduces the battle.
+In the viewer, choose depth 1-4 (default 3), what the AI assumes about its opponent (worst-case, random, or blend; default blend), the actual baseline, and click Next round. The CLI uses the same defaults (`--depth`, `--model`). The Model comparison preset is Round 10 of the seed-42 game, where worst-case and blend pick different moves at depth 3. During a forced replacement the side that is not replacing is shown as waiting. Presets show a safe knockout, switching, and using Focus. The Switch and Focus presets automatically select depth 2. A new battle resets the random seed to 42. Running the same settings reproduces the battle.
 
 ## Game rules
 
@@ -54,6 +54,10 @@ The search never sees the opponent's real choice; it only uses the model. Simult
 `depth` counts real battle rounds. A forced replacement is an extra decision that does not use up depth. When two actions get the same score, the one with the higher plain average over all opposing replies is chosen (the first version picked whichever was listed first).
 
 At the depth limit the evaluation is the difference between team scores. Each team receives its total HP, 45 points per living Pokemon, and 10 points per living boosted Pokemon. A won battle scores +500 and a lost one -500: the largest possible gap between unfinished positions is 3 x (90 + 45 + 10) = 435, so 500 is just enough for a win to beat any unfinished position (the first version used 10000; this made no measurable difference to results but made scores hard to read). Scores shown in the viewer are heuristic utilities, not win probabilities. A per-decision cache avoids recomputing identical states at the same remaining depth.
+
+### Connection to bandits (epsilon-greedy)
+
+The blend model uses the same idea as epsilon-greedy from the multi-armed bandit material, but for *predicting* the opponent instead of *choosing* our own move. In epsilon-greedy, an agent takes the arm that currently looks best with probability 1 - epsilon and explores a uniformly random arm with probability epsilon. The blend model assumes the opponent behaves like that: with probability 1 - epsilon it plays its "best-looking" (Greedy) reply, and with probability epsilon it plays any legal reply uniformly. So epsilon measures how much the AI distrusts its own prediction. With epsilon = 0 it fully trusts the prediction; with epsilon = 1 it becomes the `random` model. The bandit trade-off appears as a modeling trade-off: trusting the prediction exploits Greedy's habits, while keeping some probability on other replies hedges against an opponent who does not behave as predicted. Unlike a bandit agent, the search does not learn epsilon from rewards during play; epsilon = 0.2 was chosen once on practice seeds. Learning it online (for example, updating the prediction from the opponent's observed moves) would be a natural bandit-style extension and is not implemented.
 
 ## Search formulation and cost
 

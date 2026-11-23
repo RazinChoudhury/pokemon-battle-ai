@@ -5,9 +5,9 @@ from battle import State, Search, Greedy, step, winner, waiting, OPPONENT_MODELS
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--depth', type=int, default=2)
+    parser.add_argument('--depth', type=int, default=3)
     parser.add_argument('--seed', type=int, default=42)
-    parser.add_argument('--model', default='worst-case', choices=OPPONENT_MODELS, help='What the AI assumes about its opponent')
+    parser.add_argument('--model', default='blend', choices=OPPONENT_MODELS, help='What the AI assumes about its opponent')
     parser.add_argument('--epsilon', type=float, default=0.2, help='Blend model uncertainty')
     parser.add_argument('--auto', action='store_true')
     args=parser.parse_args()
