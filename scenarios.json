@@ -1,76 +1,16 @@
 {
   "Switch": {
-    "hp": [
-      15,
-      15,
-      30,
-      90,
-      90,
-      15
-    ],
-    "active": [
-      2,
-      1
-    ],
-    "action": "Switch to Pikachu",
-    "scores": [
-      [
-        "Strike",
-        -185.0
-      ],
-      [
-        "Surge",
-        -180.5
-      ],
-      [
-        "Focus",
-        -192.27
-      ],
-      [
-        "Switch to Pikachu",
-        -178.89
-      ],
-      [
-        "Switch to Squirtle",
-        -195.0
-      ]
-    ]
+    "hp": [90, 90, 90, 90, 90, 90],
+    "active": [0, 2],
+    "boosted": [false, false, false, false, false, false],
+    "tie_side": 1,
+    "description": "AI Pikachu (electric) faces Bulbasaur (grass), which resists it and hits it hard. Squirtle (water) beats grass and takes reduced damage from it."
   },
   "Focus": {
-    "hp": [
-      90,
-      30,
-      60,
-      15,
-      60,
-      30
-    ],
-    "active": [
-      2,
-      0
-    ],
-    "action": "Focus",
-    "scores": [
-      [
-        "Strike",
-        70.5
-      ],
-      [
-        "Surge",
-        75.0
-      ],
-      [
-        "Focus",
-        78.0
-      ],
-      [
-        "Switch to Pikachu",
-        57.5
-      ],
-      [
-        "Switch to Squirtle",
-        17.25
-      ]
-    ]
+    "hp": [90, 90, 39, 36, 90, 0],
+    "active": [0, 1],
+    "boosted": [false, false, false, false, false, false],
+    "tie_side": 1,
+    "description": "AI Pikachu (electric) faces a full-HP Squirtle (water). A Focused Surge deals 34 x 1.5 x 2 = 102, a one-hit KO, while Squirtle's Surge only deals 25 to Pikachu."
   }
 }

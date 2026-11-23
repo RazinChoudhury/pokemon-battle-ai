@@ -119,6 +119,17 @@ class Rules(unittest.TestCase):
         for index, scores in expected.items():
             self.assertEqual(picks[index-1][1]['scores'], scores)
 
+    def test_viewer_presets_show_their_named_action(self):
+        import json
+        from pathlib import Path
+        data = json.loads((Path(__file__).parent / 'scenarios.json').read_text())
+        for name, d in data.items():
+            state = replace(State(), hp=tuple(d['hp']), active=tuple(d['active']),
+                            boosted=tuple(d['boosted']), tie_side=d['tie_side'])
+            for model in ('worst-case', 'blend'):
+                for depth in (2, 3):
+                    self.assertEqual(Search(depth, opponent=model).choose(state,0,None)[0].kind, name)
+
     def test_sampled_outcomes_follow_distribution(self):
         # A fixed seed gives a reproducible frequency check, with generous tolerance.
         rng = random.Random(10)

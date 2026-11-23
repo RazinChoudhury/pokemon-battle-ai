@@ -78,9 +78,14 @@ class Demo:
     def load_example(self, name):
         self.reset()
         data = json.loads((Path(__file__).parent / 'scenarios.json').read_text())[name]
-        self.state = replace(State(), hp=tuple(data['hp']), active=tuple(data['active']))
-        self.depth.set('2')
-        self.log.insert('end', f"Preset: depth 2 selected {data['action']}.\nThe displayed scores are heuristic utilities, not probabilities of winning.\n")
+        self.state = replace(State(), hp=tuple(data['hp']), active=tuple(data['active']),
+                             boosted=tuple(data['boosted']), tie_side=data['tie_side'])
+        # Computed live with the current settings, so the text always matches the search.
+        action, details = Search(int(self.depth.get()), opponent=self.model.get()).choose(self.state, 0, None)
+        self.log.insert('end', f"Preset ({name}): {data['description']}\n"
+                               f"With depth {self.depth.get()} and '{self.model.get()}', the AI would pick: {action}\n"
+                               f"Scores (larger is better): {details['scores']}\n"
+                               'Scores are heuristic utilities, not probabilities of winning.\n')
         self.render()
 
     def render(self):
