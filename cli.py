@@ -1,7 +1,7 @@
 """A terminal demo that works without a desktop display."""
 import argparse
 import random
-from battle import State, Search, Greedy, step, winner
+from battle import State, Search, Greedy, step, winner, waiting
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
@@ -17,8 +17,11 @@ if __name__=='__main__':
             break
         if not args.auto:
             input('Press Enter for next decision...')
+        previous=state
         state,choices=step(state,(Search(args.depth),Greedy()),rng)
-        print(f'Decision {decision+1}: AI {choices[0][0]} | Greedy {choices[1][0]}')
+        shown=['waiting' if waiting(previous,side) else str(choices[side][0]) for side in (0,1)]
+        print(f'Decision {decision+1}: AI {shown[0]} | Greedy {shown[1]}')
         print(f'HP {state.hp} | active indices {state.active} | boosts {state.boosted}')
-        print('AI scores', choices[0][1]['scores'])
+        if not waiting(previous,0):
+            print('AI scores', choices[0][1]['scores'])
     print('Result:', 'draw at cap' if winner(state) is None else ('AI wins' if winner(state)==0 else 'Greedy wins'))

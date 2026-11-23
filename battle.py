@@ -73,6 +73,12 @@ def apply_action(state, side, action, hit):
 def replacements(state):
     return tuple(side for side in (0, 1) if state.hp[side*3 + state.active[side]] == 0)
 
+def waiting(state, side):
+    """True when this side has no real decision: the other side is replacing a
+    fainted Pokemon. Its chosen action is ignored by outcomes()."""
+    forced = replacements(state)
+    return bool(forced) and side not in forced
+
 def outcomes(state, pair):
     """Exact distribution for one joint decision, including forced replacements."""
     if any(pair[s] not in actions(state, s) for s in (0, 1)):

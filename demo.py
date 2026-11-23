@@ -5,7 +5,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 from dataclasses import replace
-from battle import State, ROSTER, Search, Greedy, RandomBot, winner, step, replacements
+from battle import State, ROSTER, Search, Greedy, RandomBot, winner, step, replacements, waiting
 
 class Demo:
     def __init__(self, root):
@@ -94,7 +94,7 @@ class Demo:
                 mark = 'ACTIVE' if self.state.active[side] == i else 'reserve'
                 if self.state.hp[index] == 0:
                     mark = 'fainted'
-                boost = ' | Focus ready' if self.state.boosted[index] else ''
+                boost = ' | Focus ready' if self.state.boosted[index] and self.state.hp[index] > 0 else ''
                 self.cards[side][i].configure(text=f'{pokemon.name}  [{mark}]\nHP {self.state.hp[index]}/90 | Speed {pokemon.speed} | {pokemon.element}{boost}')
 
     def advance(self):
@@ -112,6 +112,10 @@ class Demo:
             self.log.insert('end', f'\n{"Replacement" if forced else "Round " + str(self.round)}\n')
             for side, (action, details) in enumerate(choices):
                 label = 'AI' if side == 0 else 'Baseline'
+                if waiting(previous, side):
+                    # The engine ignores this side's action during the opponent's replacement.
+                    self.log.insert('end', f'{label}: waiting (opponent is sending in a replacement)\n')
+                    continue
                 self.log.insert('end', f'{label}: {action}\n')
                 if side == 0:
                     self.log.insert('end', f'Scores (larger is better): {details["scores"]}\n{details["nodes"]} states; {details["seconds"]:.3f} seconds\n')

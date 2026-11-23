@@ -2,7 +2,7 @@
 import random
 import unittest
 from dataclasses import replace
-from battle import State, Action, Search, Greedy, actions, outcomes, winner, damage, step
+from battle import State, Action, Search, Greedy, actions, outcomes, winner, damage, step, waiting
 
 class Rules(unittest.TestCase):
     def test_probabilities(self):
@@ -40,6 +40,15 @@ class Rules(unittest.TestCase):
         result = outcomes(state,(Action('Switch',1),Action('Surge')))[0][1]
         self.assertEqual(result.hp,state.hp)
         self.assertEqual(result.active,(1,0))
+
+    def test_waiting_side_during_replacement(self):
+        state = replace(State(), hp=(0,90,90,90,90,90))
+        self.assertFalse(waiting(state,0))   # side 0 must choose a replacement
+        self.assertTrue(waiting(state,1))    # side 1's action is ignored
+        self.assertFalse(waiting(State(),0)) # normal round: nobody waits
+        # Whatever the waiting side picks, the result is identical.
+        results = {outcomes(state,(Action('Switch',1),a)) for a in actions(state,1)}
+        self.assertEqual(len(results),1)
 
     def test_search_finds_safe_knockout(self):
         state = replace(State(), hp=(30,0,0,10,0,0))
