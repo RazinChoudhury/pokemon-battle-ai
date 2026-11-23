@@ -76,6 +76,28 @@ class Rules(unittest.TestCase):
                         boosted=(False,True,False,False,False,False))
         self.assertEqual(Search(2).choose(state,0,None)[0].kind,'Surge')
 
+    def test_opponent_models(self):
+        state = State()
+        for model in ('worst-case', 'random', 'blend'):
+            replies, weights = Search(2, opponent=model).reply_weights(state, 0)
+            self.assertEqual(len(replies), 5)
+            if weights is not None:
+                self.assertAlmostEqual(sum(weights), 1)
+        replies, weights = Search(2, opponent='blend', epsilon=0.2).reply_weights(state, 0)
+        # Greedy's predicted reply (Surge) gets 0.8 + 0.2/5; the rest get 0.2/5 each.
+        self.assertAlmostEqual(dict(zip(replies, weights))[Action('Surge')], 0.84)
+        with self.assertRaises(ValueError):
+            Search(2, opponent='nonsense')
+
+    def test_blend_exploits_greedy_in_seed42_round10(self):
+        # 6-HP Focused Squirtle vs faster 90-HP Bulbasaur. Worst-case assumes a sure
+        # Strike KO and switches out; Greedy actually uses Surge (30% miss), and
+        # the exact solver says staying in to attack is far better (0.76 vs 0.58).
+        state = replace(State(), hp=(0,6,90,0,0,90), active=(1,2),
+                        boosted=(False,True,False,False,False,False))
+        self.assertEqual(Search(2).choose(state,0,None)[0].kind, 'Switch')
+        self.assertIn(Search(2, opponent='blend').choose(state,0,None)[0].kind, ('Strike','Surge'))
+
     def test_sampled_outcomes_follow_distribution(self):
         # A fixed seed gives a reproducible frequency check, with generous tolerance.
         rng = random.Random(10)

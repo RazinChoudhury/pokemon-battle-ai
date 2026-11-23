@@ -5,7 +5,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 from dataclasses import replace
-from battle import State, ROSTER, Search, Greedy, RandomBot, winner, step, replacements, waiting
+from battle import State, ROSTER, Search, Greedy, RandomBot, winner, step, replacements, waiting, OPPONENT_MODELS
 
 class Demo:
     def __init__(self, root):
@@ -26,9 +26,13 @@ class Demo:
         controls.pack(fill='x')
         self.depth = tk.StringVar(value='2')
         ttk.Label(controls, text='Search depth').pack(side='left')
-        ttk.Combobox(controls, textvariable=self.depth, values=('1','2','3'), state='readonly', width=4).pack(side='left', padx=8)
+        ttk.Combobox(controls, textvariable=self.depth, values=('1','2','3','4'), state='readonly', width=4).pack(side='left', padx=8)
+        ttk.Label(controls, text='AI assumes').pack(side='left')
+        self.model = tk.StringVar(value='worst-case')
+        ttk.Combobox(controls, textvariable=self.model, values=OPPONENT_MODELS, state='readonly', width=11).pack(side='left', padx=(8, 16))
+        ttk.Label(controls, text='Opponent').pack(side='left')
         self.opponent = tk.StringVar(value='Greedy')
-        ttk.Combobox(controls, textvariable=self.opponent, values=('Greedy','Random'), state='readonly', width=10).pack(side='left')
+        ttk.Combobox(controls, textvariable=self.opponent, values=('Greedy','Random'), state='readonly', width=10).pack(side='left', padx=(8, 0))
         ttk.Button(controls, text='New battle', command=self.reset).pack(side='left', padx=8)
         self.next_button = ttk.Button(controls, text='Next round', command=self.advance)
         self.next_button.pack(side='left')
@@ -81,7 +85,7 @@ class Demo:
 
     def render(self):
         result = winner(self.state)
-        text = f'Round {self.round} | Search depth {self.depth.get()} | Opponent {self.opponent.get()}'
+        text = f'Round {self.round} | Search depth {self.depth.get()} | AI assumes {self.model.get()} | Opponent {self.opponent.get()}'
         if result is not None:
             text += ' | ' + ('Lookahead AI wins' if result == 0 else 'Baseline wins')
         elif replacements(self.state):
@@ -103,7 +107,7 @@ class Demo:
         self.root.update_idletasks()
         try:
             previous = self.state
-            bot = Search(int(self.depth.get()))
+            bot = Search(int(self.depth.get()), opponent=self.model.get())
             baseline = Greedy() if self.opponent.get() == 'Greedy' else RandomBot()
             self.state, choices = step(self.state, (bot, baseline), self.rng)
             forced = bool(replacements(previous))

@@ -109,28 +109,64 @@ def outcomes(state, pair):
         merged[current] = merged.get(current, 0) + probability
     return tuple((p, s) for s, p in merged.items())
 
-def heuristic(state, side):
+def heuristic(state, side, win_value=10000):
     result = winner(state)
     if result is not None:
-        return 10000 if result == side else -10000
+        return win_value if result == side else -win_value
     def team_score(team):
         indices = range(team*3, team*3+3)
         return sum(state.hp[i] + 45*(state.hp[i] > 0) + 10*(state.boosted[i] and state.hp[i] > 0) for i in indices)
     return team_score(side) - team_score(1-side)
 
-class Search:
-    """Pure-action maximin with chance nodes for simultaneous hidden choices.
+OPPONENT_MODELS = ('worst-case', 'random', 'blend')
 
-    This expectiminimax variant evaluates the worst opposing action for each
-    candidate. It does not reveal the actual opponent choice or solve mixed strategies.
+def greedy_action(state, side):
+    """The Greedy baseline's rule: highest expected immediate damage; at a forced
+    replacement, the living reserve with the most HP (ties by roster order)."""
+    legal = actions(state, side)
+    attacks = [a for a in legal if a.kind in ('Strike', 'Surge')]
+    if attacks:
+        return max(attacks, key=lambda a: damage(state, side, a.kind)*(0.7 if a.kind == 'Surge' else 1))
+    return max(legal, key=lambda a: state.hp[side*3+a.target])
+
+class Search:
+    """Depth-limited expectiminimax for simultaneous hidden choices.
+
+    Tree layers: MAX (our action) -> OPPONENT (their action) -> CHANCE (hit/miss).
+    The opponent layer depends on the chosen opponent model:
+      worst-case : MIN node. Assume the reply that is worst for us (maximin).
+      random     : chance node. Every legal reply equally likely.
+      blend      : chance node. Predict the Greedy-style reply with probability
+                   1 - epsilon; spread epsilon evenly over all legal replies.
+                   epsilon = 0 trusts the prediction completely.
+    The search never sees the opponent's actual choice; it only uses the model.
     """
-    def __init__(self, depth=2, replacement_uses_depth=False):
+    def __init__(self, depth=2, opponent='worst-case', epsilon=0.2, win_value=10000,
+                 replacement_uses_depth=False):
+        if opponent not in OPPONENT_MODELS:
+            raise ValueError(f'opponent must be one of {OPPONENT_MODELS}')
         # depth = number of real battle rounds to look ahead. A forced replacement
         # is a free extra decision and does not use up depth (unless the original
         # first-version accounting is requested for comparison).
         self.depth = depth
+        self.opponent = opponent
+        self.epsilon = epsilon
+        self.win_value = win_value  # score of a won (+) or lost (-) battle
         self.replacement_uses_depth = replacement_uses_depth
         self.nodes = 0
+
+    def reply_weights(self, state, side):
+        """Probabilities the model assigns to each opposing action (None = worst case)."""
+        replies = actions(state, 1-side)
+        if self.opponent == 'worst-case':
+            return replies, None
+        if self.opponent == 'random':
+            return replies, [1/len(replies)] * len(replies)
+        predicted = greedy_action(state, 1-side)
+        return replies, [self.epsilon/len(replies) + (1-self.epsilon)*(r == predicted) for r in replies]
+
+    def combine(self, values, weights):
+        return min(values) if weights is None else sum(w*v for w, v in zip(weights, values))
 
     def choose(self, state, side, rng):
         start = time.perf_counter()
@@ -139,36 +175,33 @@ class Search:
         def value(current, depth):
             self.nodes += 1
             if winner(current) is not None or depth == 0:
-                return heuristic(current, side)
-            return max(min(reply_values(current, own, depth)) for own in actions(current, side))
+                return heuristic(current, side, self.win_value)
+            replies, weights = self.reply_weights(current, side)
+            return max(self.combine(reply_values(current, own, replies, depth), weights)
+                       for own in actions(current, side))
 
-        def reply_values(current, own, depth):
-            """Expected value of `own` against each possible opposing action."""
+        def reply_values(current, own, replies, depth):
+            """Expected value of `own` against each opposing action in `replies`."""
             remaining = depth if replacements(current) and not self.replacement_uses_depth else depth - 1
             def joint(other):
                 return (own, other) if side == 0 else (other, own)
             return [sum(p * value(nxt, remaining) for p, nxt in outcomes(current, joint(other)))
-                    for other in actions(current, 1-side)]
+                    for other in replies]
 
+        replies, weights = self.reply_weights(state, side)
         scores = []
         for own in actions(state, side):
-            replies = reply_values(state, own, self.depth)
-            # Main score = worst case. Tie-break = average over replies, so that when
-            # two actions share the same worst case, the one with better chances wins.
-            scores.append((own, min(replies), sum(replies) / len(replies)))
+            values = reply_values(state, own, replies, self.depth)
+            # Tie-break = plain average over replies, so that when two actions have the
+            # same score, the one with better chances against other replies wins.
+            scores.append((own, self.combine(values, weights), sum(values) / len(values)))
         selected = max(scores, key=lambda item: (round(item[1], 9), item[2]))[0]
         return selected, {'scores': [(str(a), round(v, 3)) for a, v, _ in scores],
                           'nodes': self.nodes, 'seconds': time.perf_counter()-start}
 
 class Greedy:
     def choose(self, state, side, rng):
-        legal = actions(state, side)
-        attacks = [a for a in legal if a.kind in ('Strike', 'Surge')]
-        if attacks:
-            choice = max(attacks, key=lambda a: damage(state, side, a.kind)*(0.7 if a.kind == 'Surge' else 1))
-        else:
-            choice = max(legal, key=lambda a: state.hp[side*3+a.target])
-        return choice, {'scores': [], 'nodes': 0, 'seconds': 0}
+        return greedy_action(state, side), {'scores': [], 'nodes': 0, 'seconds': 0}
 
 class RandomBot:
     def choose(self, state, side, rng):
