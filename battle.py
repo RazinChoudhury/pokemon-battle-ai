@@ -124,8 +124,12 @@ class Search:
     This expectiminimax variant evaluates the worst opposing action for each
     candidate. It does not reveal the actual opponent choice or solve mixed strategies.
     """
-    def __init__(self, depth=2):
+    def __init__(self, depth=2, replacement_uses_depth=False):
+        # depth = number of real battle rounds to look ahead. A forced replacement
+        # is a free extra decision and does not use up depth (unless the original
+        # first-version accounting is requested for comparison).
         self.depth = depth
+        self.replacement_uses_depth = replacement_uses_depth
         self.nodes = 0
 
     def choose(self, state, side, rng):
@@ -136,18 +140,24 @@ class Search:
             self.nodes += 1
             if winner(current) is not None or depth == 0:
                 return heuristic(current, side)
-            return max(action_value(current, own, depth) for own in actions(current, side))
+            return max(min(reply_values(current, own, depth)) for own in actions(current, side))
 
-        def action_value(current, own, depth):
-            # During replacement, the surviving side waits and cannot attack.
+        def reply_values(current, own, depth):
+            """Expected value of `own` against each possible opposing action."""
+            remaining = depth if replacements(current) and not self.replacement_uses_depth else depth - 1
             def joint(other):
                 return (own, other) if side == 0 else (other, own)
-            return min(sum(p * value(nxt, depth-1) for p, nxt in outcomes(current, joint(other)))
-                       for other in actions(current, 1-side))
+            return [sum(p * value(nxt, remaining) for p, nxt in outcomes(current, joint(other)))
+                    for other in actions(current, 1-side)]
 
-        scores = [(own, action_value(state, own, self.depth)) for own in actions(state, side)]
-        selected = max(scores, key=lambda item: item[1])[0]
-        return selected, {'scores': [(str(a), round(v, 3)) for a, v in scores],
+        scores = []
+        for own in actions(state, side):
+            replies = reply_values(state, own, self.depth)
+            # Main score = worst case. Tie-break = average over replies, so that when
+            # two actions share the same worst case, the one with better chances wins.
+            scores.append((own, min(replies), sum(replies) / len(replies)))
+        selected = max(scores, key=lambda item: (round(item[1], 9), item[2]))[0]
+        return selected, {'scores': [(str(a), round(v, 3)) for a, v, _ in scores],
                           'nodes': self.nodes, 'seconds': time.perf_counter()-start}
 
 class Greedy:

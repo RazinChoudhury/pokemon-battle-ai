@@ -56,6 +56,26 @@ class Rules(unittest.TestCase):
         self.assertEqual(selected.kind,'Strike')
         self.assertEqual(Greedy().choose(state,0,random.Random(0))[0].kind,'Surge')
 
+    def test_replacement_does_not_use_depth(self):
+        # AI must replace. With depth 1, the search should still look one real round
+        # past the replacement; the old accounting stopped right after it.
+        state = replace(State(), hp=(0,90,90,0,90,90), active=(0,1))
+        new, old = Search(1), Search(1, replacement_uses_depth=True)
+        new_scores = dict(new.choose(state,0,None)[1]['scores'])
+        old_scores = dict(old.choose(state,0,None)[1]['scores'])
+        self.assertGreater(new.nodes, old.nodes)
+        # Old accounting sees no attacks, so it cannot tell the two choices apart.
+        self.assertEqual(old_scores['Switch to Squirtle'], old_scores['Switch to Bulbasaur'])
+        # New accounting sees that grass Bulbasaur is weak to the opposing water Squirtle.
+        self.assertGreater(new_scores['Switch to Squirtle'], new_scores['Switch to Bulbasaur'])
+
+    def test_tie_break_prefers_better_chances(self):
+        # Seed-42 final position: 6-HP Focused Squirtle vs faster 56-HP Bulbasaur.
+        # Both attacks lose in the worst case; only Surge (102 dmg) can still win.
+        state = replace(State(), hp=(0,6,0,0,0,56), active=(1,2),
+                        boosted=(False,True,False,False,False,False))
+        self.assertEqual(Search(2).choose(state,0,None)[0].kind,'Surge')
+
     def test_sampled_outcomes_follow_distribution(self):
         # A fixed seed gives a reproducible frequency check, with generous tolerance.
         rng = random.Random(10)
