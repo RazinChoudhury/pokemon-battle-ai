@@ -90,6 +90,23 @@ Main findings:
 
 Caveats: the held-out seeds happened to be easier for the first version than the original seeds 0-99 (54.5% vs the 47.5% in `results/`), so only compare rows run on the same seeds. Seeds reproduce runs, but different policies consume random draws differently, so trajectories are not perfectly paired. All battles use one fixed roster and starting position. Timing depends on the machine.
 
+### Depth 2 vs 3 vs 4 (new seeds 300-499, vs Greedy)
+
+A separate run on fresh seeds 300-499 (400 battles per row; not used for any tuning) compares search depth. Full data: `results_v3_depth4/`.
+
+| Depth | AI assumes | Win rate vs Greedy | 95% CI | Avg decision time |
+|---|---|---|---|---|
+| 2 | worst-case | 54.5% | 49.6-59.3% | 6 ms |
+| 2 | blend (eps 0.2) | 66.5% | 61.7-70.9% | 6 ms |
+| 3 | worst-case | 59.5% | 54.6-64.2% | 120 ms |
+| 3 | blend (eps 0.2) | **91.0%** | 87.8-93.4% | 136 ms |
+| 4 | worst-case | 71.8% | 67.1-75.9% | 1.80 s |
+| 4 | blend (eps 0.2) | 87.2% | 83.6-90.2% | 2.09 s |
+
+- Blend: depth 3 to depth 4 brings no gain (91.0% vs 87.2%; the intervals overlap) at about 15x the time per decision. Depth 3 is the best accuracy/cost trade-off, which is why it is the default.
+- Worst-case keeps improving with depth (54.5% -> 59.5% -> 71.8%) but stays well below blend: deeper search partly makes up for a pessimistic opponent model, but not fully.
+- Decision times were measured with 18 games running in parallel on one machine, so they are higher than for a single game; compare them with each other, not as absolute numbers.
+
 The original first-version results are preserved unchanged in `results/` (depths 1-2, seeds 0-99) and `results_depth3/` (depth 3, seeds 0-4).
 
 Greedy selects the attack maximizing raw expected damage, including boosts and matchup multipliers. It does not cap damage at the target's remaining HP, voluntarily switch, or use Focus. When replacement is required, it chooses the reserve with the most HP. Random samples uniformly from legal actions, including switches and Focus.
