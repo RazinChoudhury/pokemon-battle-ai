@@ -1,0 +1,76 @@
+{
+  "Switch": {
+    "hp": [
+      15,
+      15,
+      30,
+      90,
+      90,
+      15
+    ],
+    "active": [
+      2,
+      1
+    ],
+    "action": "Switch to Pikachu",
+    "scores": [
+      [
+        "Strike",
+        -185.0
+      ],
+      [
+        "Surge",
+        -180.5
+      ],
+      [
+        "Focus",
+        -192.27
+      ],
+      [
+        "Switch to Pikachu",
+        -178.89
+      ],
+      [
+        "Switch to Squirtle",
+        -195.0
+      ]
+    ]
+  },
+  "Focus": {
+    "hp": [
+      90,
+      30,
+      60,
+      15,
+      60,
+      30
+    ],
+    "active": [
+      2,
+      0
+    ],
+    "action": "Focus",
+    "scores": [
+      [
+        "Strike",
+        70.5
+      ],
+      [
+        "Surge",
+        75.0
+      ],
+      [
+        "Focus",
+        78.0
+      ],
+      [
+        "Switch to Pikachu",
+        57.5
+      ],
+      [
+        "Switch to Squirtle",
+        17.25
+      ]
+    ]
+  }
+}

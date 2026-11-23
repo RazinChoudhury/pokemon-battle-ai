@@ -1,0 +1,52 @@
+Decision 1: AI Focus | Greedy Surge
+HP (56, 90, 90, 90, 90, 90) | active indices (0, 0) | boosts (True, False, False, False, False, False)
+AI scores [('Strike', -8.8), ('Surge', -3.0), ('Focus', 0.0), ('Switch to Squirtle', -53.2), ('Switch to Bulbasaur', -17.5)]
+Decision 2: AI Surge | Greedy Surge
+HP (22, 90, 90, 22, 90, 90) | active indices (0, 0) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', -36.7), ('Surge', -9.65), ('Switch to Squirtle', -77.2), ('Switch to Bulbasaur', -41.5)]
+Decision 3: AI Surge | Greedy Surge
+HP (22, 90, 90, 0, 90, 90) | active indices (0, 0) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', -34.15), ('Surge', 0.0), ('Focus', -49.15), ('Switch to Squirtle', -44.59), ('Switch to Bulbasaur', -18.2)]
+Decision 4: AI Strike | Greedy Switch to Squirtle
+HP (22, 90, 90, 0, 90, 90) | active indices (0, 1) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', 49.5), ('Surge', 49.5), ('Focus', 49.5), ('Switch to Squirtle', 49.5), ('Switch to Bulbasaur', 49.5)]
+Decision 5: AI Surge | Greedy Surge
+HP (0, 90, 90, 0, 90, 90) | active indices (0, 1) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', 43.74), ('Surge', 58.467), ('Focus', 31.71), ('Switch to Squirtle', 40.2), ('Switch to Bulbasaur', 9.18)]
+Decision 6: AI Switch to Squirtle | Greedy Surge
+HP (0, 90, 90, 0, 90, 90) | active indices (1, 1) | boosts (False, False, False, False, False, False)
+AI scores [('Switch to Squirtle', 0.0), ('Switch to Bulbasaur', -18.2)]
+Decision 7: AI Focus | Greedy Surge
+HP (0, 90, 90, 0, 90, 90) | active indices (1, 1) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', -8.8), ('Surge', -3.0), ('Focus', 0.0), ('Switch to Bulbasaur', -57.82)]
+Decision 8: AI Surge | Greedy Surge
+HP (0, 56, 90, 0, 22, 90) | active indices (1, 1) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', 9.2), ('Surge', 56.83), ('Switch to Bulbasaur', -47.82)]
+Decision 9: AI Surge | Greedy Surge
+HP (0, 56, 90, 0, 0, 90) | active indices (1, 1) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', -4.0), ('Surge', 63.641), ('Focus', -16.6), ('Switch to Bulbasaur', 22.1)]
+Decision 10: AI Strike | Greedy Switch to Bulbasaur
+HP (0, 56, 90, 0, 0, 90) | active indices (1, 2) | boosts (False, False, False, False, False, False)
+AI scores [('Strike', 119.2), ('Surge', 119.2), ('Focus', 119.2), ('Switch to Bulbasaur', 119.2)]
+Decision 11: AI Focus | Greedy Surge
+HP (0, 31, 90, 0, 0, 90) | active indices (1, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', 125.0), ('Surge', 4953.193), ('Focus', 7021.69), ('Switch to Bulbasaur', 74.2)]
+Decision 12: AI Surge | Greedy Surge
+HP (0, 6, 90, 0, 0, 90) | active indices (1, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', 2148.33), ('Surge', 7631.971), ('Switch to Bulbasaur', 59.2)]
+Decision 13: AI Switch to Bulbasaur | Greedy Surge
+HP (0, 6, 56, 0, 0, 90) | active indices (2, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', 0.0), ('Surge', 0.0), ('Switch to Bulbasaur', 34.2)]
+Decision 14: AI Surge | Greedy Surge
+HP (0, 6, 22, 0, 0, 56) | active indices (2, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', -16.0), ('Surge', -10.2), ('Focus', -24.0), ('Switch to Squirtle', -34.0)]
+Decision 15: AI Focus | Greedy Surge
+HP (0, 6, 0, 0, 0, 56) | active indices (2, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', -21.43), ('Surge', 1443.239), ('Focus', 2070.479), ('Switch to Squirtle', -34.0)]
+Decision 16: AI Switch to Squirtle | Greedy Surge
+HP (0, 6, 0, 0, 0, 56) | active indices (1, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Switch to Squirtle', -10000.0)]
+Decision 17: AI Strike | Greedy Surge
+HP (0, 0, 0, 0, 0, 56) | active indices (1, 2) | boosts (False, True, False, False, False, False)
+AI scores [('Strike', -10000.0), ('Surge', -10000.0)]
+Result: Greedy wins

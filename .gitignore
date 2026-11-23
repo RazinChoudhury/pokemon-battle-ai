@@ -1,0 +1,19 @@
+# Handoff material, PDFs, screenshots and images (kept local, never committed)
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.heic
+*.webp
+*.zip
+*handoff*
+
+# Python and macOS clutter
+__pycache__/
+*.pyc
+.DS_Store
+
+# Scratch / diagnostic scripts
+scratch/
+scratch_*.py

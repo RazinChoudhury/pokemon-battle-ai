@@ -1,0 +1,71 @@
+"""Rule checks for the shared simulator/search transition model."""
+import random
+import unittest
+from dataclasses import replace
+from battle import State, Action, Search, Greedy, actions, outcomes, winner, damage, step
+
+class Rules(unittest.TestCase):
+    def test_probabilities(self):
+        branches = outcomes(State(), (Action('Surge'), Action('Surge')))
+        self.assertAlmostEqual(sum(p for p, _ in branches), 1)
+        self.assertEqual(len(branches), 4)
+        self.assertEqual(sorted(round(p, 2) for p, _ in branches), [.09,.21,.21,.49])
+
+    def test_speed_knockout_prevents_response(self):
+        state = replace(State(), hp=(10,0,0,10,0,0))
+        branches = outcomes(state, (Action('Strike'), Action('Strike')))
+        self.assertEqual(branches[0][1].hp[0], 10)
+        self.assertEqual(winner(branches[0][1]), 0)
+        state = replace(state, tie_side=1)
+        self.assertEqual(winner(outcomes(state, (Action('Strike'),Action('Strike')))[0][1]), 1)
+
+    def test_switch_receives_attack(self):
+        branches = outcomes(State(), (Action('Switch',1),Action('Strike')))
+        result = branches[0][1]
+        self.assertEqual(result.hp[0],90)
+        self.assertEqual(result.active[0],1)
+        self.assertEqual(result.hp[1],63)
+
+    def test_boost_consumed_only_on_hit(self):
+        state = replace(State(), boosted=(True,False,False,False,False,False))
+        branches = outcomes(state, (Action('Surge'),Action('Focus')))
+        hit = next(s for _,s in branches if s.hp[3]<90)
+        miss = next(s for _,s in branches if s.hp[3]==90)
+        self.assertFalse(hit.boosted[0])
+        self.assertTrue(miss.boosted[0])
+        self.assertNotIn(Action('Focus'), actions(state,0))
+
+    def test_replacement_costs_no_attack(self):
+        state = replace(State(), hp=(0,90,90,90,90,90))
+        result = outcomes(state,(Action('Switch',1),Action('Surge')))[0][1]
+        self.assertEqual(result.hp,state.hp)
+        self.assertEqual(result.active,(1,0))
+
+    def test_search_finds_safe_knockout(self):
+        state = replace(State(), hp=(30,0,0,10,0,0))
+        selected,_ = Search(2).choose(state,0,random.Random(0))
+        self.assertEqual(selected.kind,'Strike')
+        self.assertEqual(Greedy().choose(state,0,random.Random(0))[0].kind,'Surge')
+
+    def test_sampled_outcomes_follow_distribution(self):
+        # A fixed seed gives a reproducible frequency check, with generous tolerance.
+        rng = random.Random(10)
+        class Fixed:
+            def choose(self,state,side,rng):
+                return Action('Surge' if side==0 else 'Focus'), {}
+        hits = sum(step(State(), (Fixed(),Fixed()),rng)[0].hp[3]<90 for _ in range(1000))
+        self.assertTrue(650 < hits < 750)
+
+    def test_reachable_invariants(self):
+        from battle import RandomBot
+        for seed in range(10):
+            state,rng = State(),random.Random(seed)
+            for _ in range(100):
+                if winner(state) is not None:
+                    break
+                state,_ = step(state,(RandomBot(),RandomBot()),rng)
+                self.assertTrue(all(0<=hp<=90 for hp in state.hp))
+                self.assertTrue(all(0<=i<3 for i in state.active))
+
+if __name__=='__main__':
+    unittest.main()
