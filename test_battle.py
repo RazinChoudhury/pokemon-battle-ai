@@ -104,6 +104,21 @@ class Rules(unittest.TestCase):
         self.assertLess(heuristic(best,0), WIN_VALUE)
         self.assertGreater(heuristic(best,0), 435 - 200)  # sanity: near the bound
 
+    def test_first_version_reproduces_original_seed42_game(self):
+        # Scores the original code printed for seed 42, depth 2 (see handoff screenshots).
+        from battle import first_version_search
+        # Keys are 1-based decision numbers (replacement phases count as decisions).
+        expected = {11: [('Strike', 125.0), ('Surge', 4953.193), ('Focus', 7021.69), ('Switch to Bulbasaur', 74.2)],
+                    17: [('Strike', -10000.0), ('Surge', -10000.0)]}
+        state, rng, picks = State(), random.Random(42), []
+        while winner(state) is None:
+            state, choices = step(state, (first_version_search(2), Greedy()), rng)
+            picks.append(choices[0])
+        self.assertEqual(len(picks), 17)
+        self.assertEqual(winner(state), 1)
+        for index, scores in expected.items():
+            self.assertEqual(picks[index-1][1]['scores'], scores)
+
     def test_sampled_outcomes_follow_distribution(self):
         # A fixed seed gives a reproducible frequency check, with generous tolerance.
         rng = random.Random(10)

@@ -14,7 +14,7 @@ import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from battle import State, Search, Greedy, RandomBot, play, OPPONENT_MODELS, WIN_VALUE
+from battle import State, Search, Greedy, RandomBot, play, OPPONENT_MODELS, WIN_VALUE, first_version_search
 
 PROTECTED = {'results', 'results_depth3'}  # original first-version evidence
 BASELINES = {'greedy': Greedy, 'random': RandomBot}
@@ -31,7 +31,8 @@ def wilson(wins, n, z=1.96):
 def run_game(job):
     depth, model, epsilon, win_value, baseline, side, seed = job
     bots = [BASELINES[baseline](), BASELINES[baseline]()]
-    bots[side] = Search(depth, opponent=model, epsilon=epsilon, win_value=win_value)
+    bots[side] = (first_version_search(depth) if model == 'v1-original'
+                  else Search(depth, opponent=model, epsilon=epsilon, win_value=win_value))
     result = play(tuple(bots), seed=seed, state=State())
     outcome = 'draw' if result['winner'] is None else ('win' if result['winner'] == side else 'loss')
     return {'depth': depth, 'model': model, 'epsilon': epsilon if model == 'blend' else '',
@@ -59,7 +60,9 @@ if __name__ == '__main__':
     parser.add_argument('--seed-start', type=int, default=100,
                         help='First seed. Seeds 0-99 are practice/tuning seeds; use 100+ for final numbers.')
     parser.add_argument('--depths', type=int, nargs='+', default=[2, 3])
-    parser.add_argument('--models', nargs='+', default=list(OPPONENT_MODELS), choices=OPPONENT_MODELS)
+    parser.add_argument('--models', nargs='+', default=list(OPPONENT_MODELS),
+                        choices=list(OPPONENT_MODELS) + ['v1-original'],
+                        help="'v1-original' = the unmodified first version, for before/after comparison")
     parser.add_argument('--epsilons', type=float, nargs='+', default=[0.2], help='Blend model epsilon(s)')
     parser.add_argument('--win-values', type=float, nargs='+', default=[WIN_VALUE])
     parser.add_argument('--opponents', nargs='+', default=['greedy', 'random'], choices=list(BASELINES))
@@ -77,7 +80,7 @@ if __name__ == '__main__':
     for depth in args.depths:
         for model in args.models:
             for epsilon in (args.epsilons if model == 'blend' else ['']):
-                for win_value in args.win_values:
+                for win_value in ([10000] if model == 'v1-original' else args.win_values):
                     for baseline in args.opponents:
                         keys.append((depth, model, epsilon, win_value, baseline))
                         for side in (0, 1):

@@ -146,7 +146,7 @@ class Search:
     The search never sees the opponent's actual choice; it only uses the model.
     """
     def __init__(self, depth=2, opponent='worst-case', epsilon=0.2, win_value=WIN_VALUE,
-                 replacement_uses_depth=False):
+                 replacement_uses_depth=False, tie_break=True):
         if opponent not in OPPONENT_MODELS:
             raise ValueError(f'opponent must be one of {OPPONENT_MODELS}')
         # depth = number of real battle rounds to look ahead. A forced replacement
@@ -157,6 +157,7 @@ class Search:
         self.epsilon = epsilon
         self.win_value = win_value  # score of a won (+) or lost (-) battle
         self.replacement_uses_depth = replacement_uses_depth
+        self.tie_break = tie_break
         self.nodes = 0
 
     def reply_weights(self, state, side):
@@ -199,9 +200,15 @@ class Search:
             # Tie-break = plain average over replies, so that when two actions have the
             # same score, the one with better chances against other replies wins.
             scores.append((own, self.combine(values, weights), sum(values) / len(values)))
-        selected = max(scores, key=lambda item: (round(item[1], 9), item[2]))[0]
+        tie = (lambda item: item[2]) if self.tie_break else (lambda item: 0)
+        selected = max(scores, key=lambda item: (round(item[1], 9), tie(item)))[0]
         return selected, {'scores': [(str(a), round(v, 3)) for a, v, _ in scores],
                           'nodes': self.nodes, 'seconds': time.perf_counter()-start}
+
+def first_version_search(depth=2):
+    """The original first version, kept for before/after comparisons."""
+    return Search(depth, opponent='worst-case', win_value=10000,
+                  replacement_uses_depth=True, tie_break=False)
 
 class Greedy:
     def choose(self, state, side, rng):
