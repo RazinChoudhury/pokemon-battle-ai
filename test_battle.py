@@ -98,6 +98,12 @@ class Rules(unittest.TestCase):
         self.assertEqual(Search(2).choose(state,0,None)[0].kind, 'Switch')
         self.assertIn(Search(2, opponent='blend').choose(state,0,None)[0].kind, ('Strike','Surge'))
 
+    def test_win_value_beats_any_unfinished_position(self):
+        from battle import heuristic, WIN_VALUE
+        best = replace(State(), boosted=(True,)*3 + (False,)*3, hp=(90,90,90,1,0,0))
+        self.assertLess(heuristic(best,0), WIN_VALUE)
+        self.assertGreater(heuristic(best,0), 435 - 200)  # sanity: near the bound
+
     def test_sampled_outcomes_follow_distribution(self):
         # A fixed seed gives a reproducible frequency check, with generous tolerance.
         rng = random.Random(10)

@@ -14,7 +14,7 @@ import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from battle import State, Search, Greedy, RandomBot, play, OPPONENT_MODELS
+from battle import State, Search, Greedy, RandomBot, play, OPPONENT_MODELS, WIN_VALUE
 
 PROTECTED = {'results', 'results_depth3'}  # original first-version evidence
 BASELINES = {'greedy': Greedy, 'random': RandomBot}
@@ -61,7 +61,7 @@ if __name__ == '__main__':
     parser.add_argument('--depths', type=int, nargs='+', default=[2, 3])
     parser.add_argument('--models', nargs='+', default=list(OPPONENT_MODELS), choices=OPPONENT_MODELS)
     parser.add_argument('--epsilons', type=float, nargs='+', default=[0.2], help='Blend model epsilon(s)')
-    parser.add_argument('--win-values', type=float, nargs='+', default=[10000])
+    parser.add_argument('--win-values', type=float, nargs='+', default=[WIN_VALUE])
     parser.add_argument('--opponents', nargs='+', default=['greedy', 'random'], choices=list(BASELINES))
     parser.add_argument('--workers', type=int, default=os.cpu_count())
     parser.add_argument('--output-dir', required=True)

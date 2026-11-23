@@ -109,7 +109,11 @@ def outcomes(state, pair):
         merged[current] = merged.get(current, 0) + probability
     return tuple((p, s) for s, p in merged.items())
 
-def heuristic(state, side, win_value=10000):
+# Largest possible non-terminal score gap: 3 * (90 HP + 45 alive + 10 boosted) = 435.
+# WIN_VALUE only needs to exceed it so a win always beats any unfinished position.
+WIN_VALUE = 500
+
+def heuristic(state, side, win_value=WIN_VALUE):
     result = winner(state)
     if result is not None:
         return win_value if result == side else -win_value
@@ -141,7 +145,7 @@ class Search:
                    epsilon = 0 trusts the prediction completely.
     The search never sees the opponent's actual choice; it only uses the model.
     """
-    def __init__(self, depth=2, opponent='worst-case', epsilon=0.2, win_value=10000,
+    def __init__(self, depth=2, opponent='worst-case', epsilon=0.2, win_value=WIN_VALUE,
                  replacement_uses_depth=False):
         if opponent not in OPPONENT_MODELS:
             raise ValueError(f'opponent must be one of {OPPONENT_MODELS}')
