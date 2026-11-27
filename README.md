@@ -2,6 +2,8 @@
 
 A solo CSE 352 project comparing probability-weighted lookahead against immediate-damage and random policies in simplified three-on-three battles.
 
+**Play it in the browser:** `docs/` contains a visual battle viewer and an About page (open `docs/index.html`, or the GitHub Pages site once it is enabled). The browser version is a JavaScript port of `battle.py`; `test_web_port.py` checks that both make identical decisions.
+
 ## Run
 
 Use Python 3.10 or newer. The simulator and experiments use only the standard library.
@@ -20,7 +22,7 @@ python3.14 -m unittest -v
 python3.14 experiments.py --seed-start 100 --games 200 --depths 2 3 --models v1-original worst-case random blend --output-dir results_v2_heldout
 ```
 
-In the viewer, choose depth 1-4 (default 3), what the AI assumes about its opponent (worst-case, random, or blend; default blend), the actual baseline, and click Next round. The CLI uses the same defaults (`--depth`, `--model`). The Model comparison preset is Round 10 of the seed-42 game, where worst-case and blend pick different moves at depth 3. During a forced replacement the side that is not replacing is shown as waiting. Presets show a safe knockout, switching, and using Focus. The Switch and Focus presets automatically select depth 2. A new battle resets the random seed to 42. Running the same settings reproduces the battle.
+In the viewer, choose depth 1-4 (default 3), what the AI assumes about its opponent (worst-case, random, or blend; default blend), the actual baseline, and click Next round. The CLI uses the same defaults (`--depth`, `--model`). The Model comparison preset is Round 10 of the seed-42 game, where worst-case and blend pick different moves at depth 3. During a forced replacement the side that is not replacing is shown as waiting. Presets show a safe knockout, switching, and using Focus. The presets compute the AI's choice live with the current settings. A new battle resets the random seed to 42. Running the same settings reproduces the battle.
 
 ## Game rules
 
@@ -118,6 +120,8 @@ Greedy selects the attack maximizing raw expected damage, including boosts and m
 - `cli.py` provides the terminal viewer.
 - `experiments.py` produces raw results and their summary, in parallel, with 95% confidence intervals. It refuses to overwrite the original `results/` folders.
 - `test_battle.py` checks stochastic transitions and game rules.
+- `docs/` is the browser version: `index.html` (battle viewer), `about.html` (project write-up), `battle.js` (rules and search, ported from `battle.py`), `app.js` (viewer).
+- `test_web_port.py` checks that `docs/battle.js` matches `battle.py` (needs Node.js; skipped otherwise).
 - `scenarios.json` contains the Switch and Focus viewer presets (the viewer computes the AI's choice live with the current settings).
 - `REPORT_WORKSHEET.md` provides questions for your own final report.
 

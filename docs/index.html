@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokémon Battle AI</title>
+  <meta name="description" content="Watch a depth-limited expectiminimax AI battle a Greedy or Random bot, or play against it yourself.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Pokémon Battle AI</h1>
+        <p>Expectiminimax search vs. simple bots · CSE 352 project</p>
+      </div>
+    </div>
+    <nav>
+      <a href="index.html" aria-current="page">Battle</a>
+      <a href="about.html">About</a>
+      <a href="https://github.com/RazinChoudhury/pokemon-battle-ai">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="setup" aria-label="Battle setup">
+    <div class="setup-group">
+      <span class="setup-title ai">Lookahead AI</span>
+      <label>Depth
+        <select id="depth">
+          <option>1</option><option>2</option><option selected>3</option><option>4</option>
+        </select>
+      </label>
+      <label>Assumes opponent is
+        <select id="model">
+          <option value="blend" selected>blend (predicts Greedy, ε = 0.2)</option>
+          <option value="worst-case">worst-case (minimax)</option>
+          <option value="random">random</option>
+        </select>
+      </label>
+    </div>
+    <div class="setup-group">
+      <span class="setup-title foe">Opponent</span>
+      <label>Played by
+        <select id="opponent">
+          <option value="greedy" selected>Greedy bot</option>
+          <option value="random">Random bot</option>
+          <option value="human">You</option>
+        </select>
+      </label>
+    </div>
+    <div class="setup-group">
+      <span class="setup-title">Battle</span>
+      <label>Start from
+        <select id="preset">
+          <option value="start" selected>Normal start</option>
+          <option value="Knockout">Knockout example</option>
+          <option value="Switch">Switch example</option>
+          <option value="Focus">Focus example</option>
+          <option value="Model comparison">Model comparison</option>
+        </select>
+      </label>
+      <label>Seed <input id="seed" type="number" value="42" min="0" step="1"></label>
+      <button id="newBattle" class="secondary">New battle</button>
+    </div>
+  </section>
+
+  <details class="intro" open>
+    <summary>New to Pokémon? How a battle works in 30 seconds</summary>
+    <div class="intro-grid">
+      <p><b>Two teams of three.</b> Each side has the same three creatures. Only one per side is <i>active</i> (on the field) at a time; the other two wait in reserve.</p>
+      <p><b>HP is health.</b> Everyone starts at 90 HP. At 0 HP a creature <i>faints</i> and is out of the battle. Knock out all three opponents to win.</p>
+      <p><b>Both players choose at once,</b> without seeing each other's choice: <b>Strike</b> (18 damage, always hits), <b>Surge</b> (34 damage, hits 70% of the time), <b>Focus</b> (next hit does double), or <b>Switch</b> (swap in a teammate).</p>
+      <p><b>Order matters.</b> Switches happen first, so the incoming creature takes the hit. Then the faster creature (higher Speed) attacks first.</p>
+      <p><b>Types:</b> electric beats water, water beats grass, grass beats electric. Attacking with the advantage does 1.5× damage; at a disadvantage, 0.75×. That's why switching can be smart.</p>
+      <p><b>The blue team is the AI.</b> Each turn it looks a few turns ahead, imagines how the orange team might respond and whether attacks hit or miss, and picks the move with the best expected outcome.</p>
+    </div>
+  </details>
+
+  <main class="layout">
+    <section class="arena-column" aria-label="Battle">
+      <div class="field" id="field">
+        <div class="round-chip" id="roundChip">Round 0</div>
+        <div class="side side-foe" data-side="1">
+          <div class="plate" id="plate1"></div>
+          <div class="platform"><div class="mon" id="mon1"></div></div>
+        </div>
+        <div class="side side-ai" data-side="0">
+          <div class="platform"><div class="mon" id="mon0"></div></div>
+          <div class="plate" id="plate0"></div>
+        </div>
+        <div class="banner" id="banner" hidden></div>
+      </div>
+
+      <div class="message" id="message" aria-live="polite">Press <b>Next turn</b> to start the battle.</div>
+
+      <div class="controls" id="botControls">
+        <button id="next" class="primary">Next turn</button>
+        <button id="auto" class="secondary" aria-pressed="false">Auto-play</button>
+        <label class="speed">Speed
+          <select id="speed">
+            <option value="1.6">Slow</option>
+            <option value="1" selected>Normal</option>
+            <option value="0.45">Fast</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls human" id="humanControls" hidden>
+        <span class="human-label">Your move:</span>
+        <div id="humanMoves" class="human-moves"></div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="panel" aria-label="AI reasoning">
+        <div class="panel-head">
+          <h2 id="reasonTitle">The AI's reasoning</h2>
+          <button id="compare" class="link">Compare models here</button>
+        </div>
+        <div id="reasoning" class="reasoning">
+          <p class="muted">After each turn, this panel shows how the search scored every move it could make, and which one it picked.</p>
+        </div>
+      </section>
+      <section class="panel" aria-label="Battle log">
+        <div class="panel-head"><h2>Battle log</h2></div>
+        <ol id="log" class="log"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Simplified, custom rules (not the official games). Pokémon names belong to their owners; this is a non-commercial class project.
+  </footer>
+
+  <script src="battle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
