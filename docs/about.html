@@ -24,33 +24,25 @@
   </header>
 
   <article class="prose">
-    <p>I built a small three-on-three Pokémon-style battle game and an AI that plays it by searching ahead. The AI uses depth-limited expectiminimax: it tries each of its moves, considers how the opponent might reply, and averages over the random hit-or-miss outcomes. I tested it against two simple bots, a Greedy bot and a Random bot. My first version only beat Greedy about half the time. After finding out why, the final version wins 88% of games against Greedy on games it was never tuned on.</p>
-    <p>On the <a href="index.html">Battle page</a> you can watch the AI play, change how far it looks ahead and what it assumes about its opponent, or play against it yourself.</p>
+    <p>I built a small three-on-three Pokémon-style battle game and an AI that plays it by searching ahead with depth-limited expectiminimax. My first version only beat a simple Greedy bot about half the time. After finding out why, the final version wins 88% of games against Greedy, on games it was never tuned on. On the <a href="index.html">Battle page</a> you can watch it play, change its settings, or play against it yourself.</p>
 
     <h2>The game</h2>
-    <p>No Pokémon knowledge needed. Each player has a team of three creatures, but only one per side is <i>active</i> (fighting) at a time; the others wait in reserve and can be swapped in. Every creature has <i>HP</i> (health). When its HP hits 0 it <i>faints</i> and can't fight anymore, and its owner must send in another one.</p>
-    <p>Both teams have the same three Pokémon, each with 90 HP: Pikachu (electric, Speed 90), Squirtle (water, Speed 43) and Bulbasaur (grass, Speed 45). Each round, both players secretly pick one action at the same time:</p>
-    <ul>
-      <li><b>Strike:</b> 18 damage, always hits.</li>
-      <li><b>Surge:</b> 34 damage, but only hits 70% of the time.</li>
-      <li><b>Focus:</b> skip attacking this turn; your next attack that hits does double damage.</li>
-      <li><b>Switch:</b> swap in a teammate. Switches happen before attacks, so the new Pokémon takes the hit.</li>
-    </ul>
-    <p>Types go in a circle: electric beats water, water beats grass, grass beats electric. An attack with the advantage does 1.5× damage, and one at a disadvantage does 0.75×. The faster Pokémon attacks first, and a Pokémon knocked out before its turn doesn't get to act. When a Pokémon faints, its owner picks a replacement while the other side waits. You win by knocking out all three opposing Pokémon. These are my own simplified rules, not the official game's.</p>
+    <p>No Pokémon knowledge needed. Each side has the same three Pokémon (Pikachu, Squirtle, Bulbasaur), each with 90 HP (health). Only one per side is active; the others wait in reserve. At 0 HP a Pokémon faints and its owner sends in another. Knock out all three opponents to win.</p>
+    <p>Each round, both players secretly pick one move at the same time: <b>Strike</b> (18 damage, always hits), <b>Surge</b> (34 damage, hits 70% of the time), <b>Focus</b> (next hit does double damage) or <b>Switch</b> (swap in a teammate). Switches happen first, then the faster Pokémon attacks. Types go in a circle (electric beats water, water beats grass, grass beats electric): 1.5× damage with the advantage, 0.75× without. These are my own simplified rules.</p>
 
     <h2>As a search problem</h2>
     <ul>
-      <li><b>State:</b> the six HP values, which Pokémon have Focus ready, which Pokémon is active on each side, and who wins a Speed tie this round. Names, Speed and moves never change, so they aren't part of the state.</li>
-      <li><b>Actions:</b> Strike, Surge, Focus (if not already focused) and switching to any living teammate. That's at most 5 per side. After a faint, the only actions are replacements.</li>
-      <li><b>Transition model:</b> given a state and both players' actions, the game returns every possible next state with its exact probability. For example, if both sides use Surge there are four results: both hit (49%), only one side hits (21% each way), or both miss (9%).</li>
+      <li><b>State:</b> the six HP values, which Pokémon have Focus ready, which are active, and who wins a Speed tie.</li>
+      <li><b>Actions:</b> Strike, Surge, Focus or a switch: at most 5 per side.</li>
+      <li><b>Transition model:</b> both moves in, every possible next state out, with its exact probability. Both using Surge gives four results: both hit (49%), one hits (21% each way), both miss (9%).</li>
       <li><b>Goal:</b> all three opposing Pokémon at 0 HP.</li>
-      <li><b>Branching factor:</b> up to 5 × 5 = 25 action pairs per round, and Surge can split each pair into hit and miss branches, so at most about 36 branches per round. Looking <i>d</i> rounds ahead costs roughly 36<sup><i>d</i></sup>, which is why depth 4 is about 15 times slower than depth 3.</li>
+      <li><b>Branching factor:</b> 5 × 5 move pairs, split by hit or miss, so at most about 36 per round and roughly 36<sup><i>d</i></sup> for <i>d</i> rounds ahead.</li>
     </ul>
 
     <h2>How the AI decides</h2>
     <p>Each round of lookahead has three layers:</p>
     <figure>
-      <svg viewBox="0 0 640 230" role="img" aria-label="Search tree: a MAX node for the AI's moves, opponent nodes for each reply, and chance nodes for hit or miss">
+      <svg viewBox="0 0 640 240" role="img" aria-label="Search tree: a MAX node for the AI's moves, opponent nodes for each reply, and chance nodes for hit or miss">
         <style>
           .t { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--text); }
           .s { font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--muted); }
@@ -58,7 +50,9 @@
         </style>
         <path class="e" d="M320 42 L170 104 M320 42 L320 104 M320 42 L470 104"/>
         <path class="e" d="M470 122 L400 178 M470 122 L540 178"/>
-        <path class="e" d="M540 196 L505 222 M540 196 L575 222"/>
+        <path class="e" d="M540 196 L507 224 M540 196 L573 224"/>
+        <circle cx="505" cy="228" r="7" fill="var(--border)"/>
+        <circle cx="575" cy="228" r="7" fill="var(--border)"/>
         <polygon points="320,16 342,48 298,48" fill="var(--ai)"/>
         <text class="t" x="352" y="38">MAX: the AI picks its best move</text>
         <rect x="156" y="102" width="28" height="28" rx="14" fill="var(--foe)"/>
@@ -76,79 +70,58 @@
       </svg>
       <figcaption>One round of the search tree. This repeats until the depth limit or the end of the battle.</figcaption>
     </figure>
-    <p>When the search reaches its depth limit, it scores the position as my team's score minus the opponent's. A team's score is its total HP, plus 45 for every Pokémon still standing, plus 10 for every living Pokémon with Focus ready. A finished battle scores +500 for a win or −500 for a loss. 500 is just above 435, the biggest possible gap between two unfinished positions, so a win always beats any position that isn't over yet.</p>
-
-    <h3>What does the AI assume about its opponent?</h3>
-    <p>Both players move at the same time, so the AI can't see the opponent's choice. It has to assume something about how the opponent picks, which decides how the opponent layer is scored. I compared three options:</p>
+    <p>At the depth limit, the position is scored as my team's score minus the opponent's, where a team scores its total HP, plus 45 per Pokémon still standing, plus 10 per Focus. A win is +500 and a loss −500, just more than any unfinished position can score.</p>
+    <p>Because moves are secret, the AI has to assume something about how the opponent picks. I compared three options:</p>
     <ul>
-      <li><b>Worst-case</b> (classic minimax): assume the opponent always picks the reply that's worst for the AI. This was my first version's only option.</li>
+      <li><b>Worst-case</b> (classic minimax): the opponent always picks the reply that's worst for me. My first version's only option.</li>
       <li><b>Random:</b> every reply is equally likely.</li>
-      <li><b>Blend:</b> predict the reply Greedy's rule would pick with 80% probability, and spread the remaining 20% (ε = 0.2) evenly over all replies, so a surprise is never treated as impossible.</li>
+      <li><b>Blend:</b> 80% on the reply Greedy's rule would pick, and the other 20% (ε = 0.2) spread over all replies, so a surprise is never impossible.</li>
     </ul>
-    <p>With worst-case the opponent layer is a MIN node. With random or blend it becomes another chance node, so the AI maximizes its expected score. The blend idea is similar to ε-greedy from the bandit problems in class, turned around: instead of me exploiting my best option most of the time and exploring with probability ε, I assume the <i>opponent</i> plays its best-looking move most of the time and something else with probability ε. Unlike a bandit agent, the AI doesn't learn ε during play; I picked it once from practice games.</p>
+    <p>Blend works like ε-greedy from the bandit problems in class, turned around: I assume the <i>opponent</i> mostly plays its best-looking move and sometimes does something else.</p>
 
-    <h2>What I changed from my first version, and why</h2>
-    <p>My first version (depth 2, worst-case) lost a lot to Greedy. Because Greedy always plays the same way in the same position, I could compute the exact chance of winning for every move late in one of those games and see which of the AI's moves were actually wrong. By round 8 the AI had a guaranteed win and then gave it away. Each mistake had a different cause:</p>
+    <h2>What I changed from my first version</h2>
+    <p>Greedy always plays the same way in the same position, so I could compute the exact win chance of every move in a game my first version lost. By round 8 it had a guaranteed win and gave it away through three mistakes:</p>
     <ul>
-      <li><b>Horizon effect:</b> a sure-hit Strike would have won for certain, but the win was too far ahead for the search to see. Surge could win right away 70% of the time, so the AI picked Surge.</li>
-      <li><b>Wrong picture of the opponent:</b> with 6 HP left, the AI switched out because it assumed the opponent would use Strike, which always hits. Greedy never does that; it always uses Surge, which misses 30% of the time.</li>
-      <li><b>Ties:</b> in the last round both remaining moves got the same "certain loss" score under worst-case, so the AI took whichever was listed first. The other move actually had a better chance of winning.</li>
+      <li><b>Horizon effect:</b> a sure win was just past what it could see, so it gambled on Surge.</li>
+      <li><b>Wrong picture of the opponent:</b> it ran from a sure-hit Strike that Greedy never plays.</li>
+      <li><b>Ties:</b> two moves scored the same, and it took whichever was listed first.</li>
     </ul>
-    <p>The fixes were: let the AI assume a different opponent model, break ties by the average over all replies, and stop forced replacements from using up a level of search depth (before, "depth 2" sometimes meant only one real round). I also lowered the win/loss value from ±10000 to ±500. I tuned everything on practice seeds 0–99 and ran the final tests on seeds 100–299, which I never used for tuning.</p>
+    <p>I added the opponent models, broke ties by the average over all replies, and stopped forced replacements from using up search depth. I tuned on practice seeds 0–99 and tested on seeds I never used for tuning.</p>
 
     <h2>Results</h2>
-    <p>Final test on seeds 100–299, with 400 battles per row (the AI played each seed from both sides). The 95% range is a Wilson score interval. "First version" is my original code, rerun on these same seeds so the comparison is fair.</p>
+    <p>Each row is 400 battles against Greedy on new seeds (100–299 for depths 2–3 plus version 1, 300–499 for the depth comparison). The 95% range is a Wilson score interval.</p>
     <table>
-      <thead><tr><th>Depth</th><th>AI assumes</th><th class="num">vs Greedy</th><th>95% range</th><th class="num">vs Random</th><th class="num">ms per move</th></tr></thead>
+      <thead><tr><th>Depth</th><th>AI assumes</th><th class="num">vs Greedy</th><th>95% range</th><th class="num">vs Random</th><th class="num">Time per move</th></tr></thead>
       <tbody>
-        <tr><td>2</td><td>first version</td><td class="num">54.5%</td><td>49.6–59.3%</td><td class="num">96.0%</td><td class="num">4</td></tr>
-        <tr><td>2</td><td>worst-case</td><td class="num">57.8%</td><td>52.9–62.5%</td><td class="num">97.2%</td><td class="num">6</td></tr>
-        <tr><td>2</td><td>random</td><td class="num">65.2%</td><td>60.5–69.8%</td><td class="num">95.8%</td><td class="num">6</td></tr>
-        <tr><td>2</td><td>blend</td><td class="num">67.2%</td><td>62.5–71.7%</td><td class="num">96.8%</td><td class="num">6</td></tr>
-        <tr><td>3</td><td>first version</td><td class="num">59.2%</td><td>54.4–64.0%</td><td class="num">95.8%</td><td class="num">86</td></tr>
-        <tr><td>3</td><td>worst-case</td><td class="num">66.8%</td><td>62.0–71.2%</td><td class="num">97.5%</td><td class="num">133</td></tr>
-        <tr><td>3</td><td>random</td><td class="num">65.2%</td><td>60.5–69.8%</td><td class="num">96.0%</td><td class="num">121</td></tr>
-        <tr class="best"><td>3</td><td>blend</td><td class="num">88.0%</td><td>84.4–90.8%</td><td class="num">96.2%</td><td class="num">144</td></tr>
+        <tr><td>2</td><td>worst-case (version 1)</td><td class="num">54.5%</td><td>49.6–59.3%</td><td class="num">96.0%</td><td class="num">4 ms</td></tr>
+        <tr><td>2</td><td>blend</td><td class="num">67.2%</td><td>62.5–71.7%</td><td class="num">96.8%</td><td class="num">6 ms</td></tr>
+        <tr><td>3</td><td>worst-case</td><td class="num">66.8%</td><td>62.0–71.2%</td><td class="num">97.5%</td><td class="num">0.13 s</td></tr>
+        <tr class="best"><td>3</td><td>blend</td><td class="num">88.0%</td><td>84.4–90.8%</td><td class="num">96.2%</td><td class="num">0.14 s</td></tr>
+        <tr><td>4</td><td>worst-case</td><td class="num">71.8%</td><td>67.1–75.9%</td><td class="num">–</td><td class="num">1.8 s</td></tr>
+        <tr><td>4</td><td>blend</td><td class="num">87.2%</td><td>83.6–90.2%</td><td class="num">–</td><td class="num">2.1 s</td></tr>
       </tbody>
     </table>
-    <p>A second run on new seeds 300–499 compared search depths against Greedy:</p>
-    <table>
-      <thead><tr><th>Depth</th><th>AI assumes</th><th class="num">vs Greedy</th><th>95% range</th><th class="num">Time per move</th></tr></thead>
-      <tbody>
-        <tr><td>2</td><td>worst-case</td><td class="num">54.5%</td><td>49.6–59.3%</td><td class="num">6 ms</td></tr>
-        <tr><td>2</td><td>blend</td><td class="num">66.5%</td><td>61.7–70.9%</td><td class="num">6 ms</td></tr>
-        <tr><td>3</td><td>worst-case</td><td class="num">59.5%</td><td>54.6–64.2%</td><td class="num">120 ms</td></tr>
-        <tr class="best"><td>3</td><td>blend</td><td class="num">91.0%</td><td>87.8–93.4%</td><td class="num">136 ms</td></tr>
-        <tr><td>4</td><td>worst-case</td><td class="num">71.8%</td><td>67.1–75.9%</td><td class="num">1.80 s</td></tr>
-        <tr><td>4</td><td>blend</td><td class="num">87.2%</td><td>83.6–90.2%</td><td class="num">2.09 s</td></tr>
-      </tbody>
-    </table>
-    <p class="muted">Times were measured with many games running in parallel, so compare them with each other rather than as absolute numbers.</p>
 
     <h2>What helped and what didn't</h2>
     <ul>
-      <li><b>Depth 3 plus the blend model was the big win:</b> 54.5% → 88%. In practice games, neither change did much on its own. Beating Greedy takes a plan of about three rounds (for example Focus, survive a hit, then land a double-damage attack), and that plan only looks good if the AI trusts that Greedy will keep attacking predictably. Worst-case never trusts it.</li>
-      <li><b>Depth 4 didn't help blend</b> (87.2% vs 91.0%; the ranges overlap) and took about 15 times longer per move, so depth 3 is the default.</li>
-      <li><b>Worst-case keeps improving with depth</b> (54.5% → 59.5% → 71.8%) but stays well below blend. Looking further ahead partly makes up for assuming a perfect opponent, but not fully.</li>
-      <li><b>The win/loss value (±10000 vs ±500) made no measurable difference.</b> I kept 500 because it makes the scores readable.</li>
-      <li><b>ε between 0 and 0.2 worked about equally well</b> in practice games; larger values got worse. I chose 0.2 as the most caution that cost nothing.</li>
-      <li><b>Against Random, every version wins about 96–97%,</b> so the blend model didn't fall apart when its prediction was wrong.</li>
+      <li><b>Depth 3 plus blend was the big win.</b> Neither change did much alone. Beating Greedy takes a three-round plan (Focus, survive a hit, land a double-damage attack) that only looks good if the AI trusts Greedy to keep attacking predictably.</li>
+      <li><b>Depth 4 didn't help blend</b> and was about 15 times slower, so depth 3 is the default.</li>
+      <li><b>Worst-case improves with depth</b> but never catches blend: a good opponent model mattered more than extra lookahead.</li>
+      <li><b>Small things didn't matter:</b> the win value (±10000 vs ±500) and ε between 0 and 0.2 made no measurable difference. Every version wins about 96% against Random.</li>
     </ul>
 
     <h2>Limitations</h2>
     <ul>
-      <li>The blend model wins partly because it knows how the Greedy bot behaves. That's opponent modeling, not general Pokémon skill, and it would need a different prediction against a different opponent.</li>
-      <li>Even the best version isn't perfect. In the Model comparison example on the Battle page, blend picks Surge (73.2% chance to win against Greedy), but Strike is slightly better (75.8%).</li>
-      <li>Every battle uses the same roster and starting position, and the scoring formula is a hand-made guess, not a learned value.</li>
-      <li>The search treats simultaneous moves as "my move, then their reply" scored by a model. It doesn't compute a true mixed-strategy equilibrium.</li>
-      <li>The browser version uses its own random number generator, so a seed on this site doesn't replay the same battle as the Python version. The rules and AI decisions are identical; an automated test checks the two versions against each other.</li>
+      <li>Blend wins partly because it knows Greedy's habits. That's opponent modeling, not general skill.</li>
+      <li>It isn't perfect: in the Model comparison example, blend picks Surge (73.2% to win) over the slightly better Strike (75.8%).</li>
+      <li>One fixed roster, a hand-made scoring formula, and no true mixed-strategy solution. The browser version uses its own random numbers, so seeds don't replay the Python games, but its decisions are tested to match.</li>
     </ul>
 
     <h2>References</h2>
     <ul>
-      <li>S. Russell and P. Norvig, <i>Artificial Intelligence: A Modern Approach</i>, 4th ed., Chapter 5 (adversarial search: minimax, expectiminimax, depth-limited search, evaluation functions, the horizon effect).</li>
+      <li>S. Russell and P. Norvig, <i>Artificial Intelligence: A Modern Approach</i>, 4th ed., Chapter 5 (minimax, expectiminimax, depth-limited search, evaluation functions, the horizon effect).</li>
       <li>R. Sutton and A. Barto, <i>Reinforcement Learning: An Introduction</i>, 2nd ed., Chapter 2 (multi-armed bandits and ε-greedy).</li>
-      <li>E. B. Wilson, "Probable inference, the law of succession, and statistical inference," <i>Journal of the American Statistical Association</i>, 1927 (the confidence intervals above).</li>
+      <li>E. B. Wilson, "Probable inference, the law of succession, and statistical inference," <i>Journal of the American Statistical Association</i>, 1927.</li>
       <li>CSE 352 lecture material on game trees, expectiminimax and bandits (Prof. Yifan Sun, Stony Brook University, Fall 2026).</li>
     </ul>
     <p class="muted">Code and experiments: <a href="https://github.com/RazinChoudhury/pokemon-battle-ai">github.com/RazinChoudhury/pokemon-battle-ai</a>. I wrote the code with help from AI coding tools. Pokémon names belong to their owners; this is a non-commercial class project with original rules and artwork.</p>
