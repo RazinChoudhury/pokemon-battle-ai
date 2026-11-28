@@ -88,6 +88,23 @@
     </ul>
     <p>I added the opponent models, broke ties by the average over all replies, and stopped forced replacements from using up search depth. I tuned on practice seeds 0–99 and tested on seeds I never used for tuning.</p>
 
+    <h3>Testing one change at a time</h3>
+    <p>Before the final runs, I tried each change on its own (100 practice games each, so differences under about 10 points are noise):</p>
+    <table>
+      <thead><tr><th>Change from version 1 (depth 2, worst-case)</th><th class="num">Wins vs Greedy</th></tr></thead>
+      <tbody>
+        <tr><td>None (version 1)</td><td class="num">45</td></tr>
+        <tr><td>Replacements don't use up depth</td><td class="num">47</td></tr>
+        <tr><td>Win/loss worth ±1000 or ±400 instead of ±10000</td><td class="num">47 / 49</td></tr>
+        <tr><td>Assume a random opponent</td><td class="num">47</td></tr>
+        <tr><td>Assume a Greedy opponent</td><td class="num">42</td></tr>
+        <tr><td>Look 3 turns ahead (worst-case or random)</td><td class="num">50–51</td></tr>
+        <tr class="best"><td>Look 3 turns ahead and assume Greedy</td><td class="num">78–81</td></tr>
+        <tr><td>Look 4 turns ahead and assume Greedy</td><td class="num">89–90</td></tr>
+      </tbody>
+    </table>
+    <p>No single fix helped. Only deeper search combined with a realistic opponent model did, which is why I kept both and tested them properly below.</p>
+
     <h2>Results</h2>
     <p>Each row is 400 battles against Greedy on new seeds (100–299 for depths 2–3 plus version 1, 300–499 for the depth comparison). The 95% range is a Wilson score interval.</p>
     <table>
