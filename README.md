@@ -2,7 +2,7 @@
 
 A solo CSE 352 project comparing probability-weighted lookahead against immediate-damage and random policies in simplified three-on-three battles.
 
-**Play it in the browser:** `docs/` contains a visual battle viewer and an About page (open `docs/index.html`, or the GitHub Pages site once it is enabled). The browser version is a JavaScript port of `battle.py`; `test_web_port.py` checks that both make identical decisions.
+**Play it in the browser:** https://razinchoudhury.github.io/pokemon-battle-ai/ (battle viewer, plus an [About page](https://razinchoudhury.github.io/pokemon-battle-ai/about.html) with the project write-up). The site lives in `docs/`. The browser version is a JavaScript port of `battle.py`; `test_web_port.py` checks that both make identical decisions.
 
 ## Run
 
@@ -123,12 +123,15 @@ Greedy selects the attack maximizing raw expected damage, including boosts and m
 - `docs/` is the browser version: `index.html` (battle viewer), `about.html` (project write-up), `battle.js` (rules and search, ported from `battle.py`), `app.js` (viewer).
 - `test_web_port.py` checks that `docs/battle.js` matches `battle.py` (needs Node.js; skipped otherwise).
 - `scenarios.json` contains the Switch and Focus viewer presets (the viewer computes the AI's choice live with the current settings).
-- `REPORT_WORKSHEET.md` provides questions for your own final report.
+- `REPORT_WORKSHEET.md` is the outline used while planning the write-up.
 
-## Bandit connection
+## References
 
-The current solver enumerates branches. A future bandit-based alternative could allocate rollout samples to promising moves while continuing to explore uncertain choices. This would require defining rewards and evaluation budgets. No bandit algorithm is implemented or claimed in these results.
+- S. Russell and P. Norvig, *Artificial Intelligence: A Modern Approach*, 4th ed., Chapter 5: minimax, expectiminimax, depth-limited search, evaluation functions, the horizon effect.
+- R. Sutton and A. Barto, *Reinforcement Learning: An Introduction*, 2nd ed., Chapter 2: multi-armed bandits and epsilon-greedy.
+- E. B. Wilson, "Probable inference, the law of succession, and statistical inference," *Journal of the American Statistical Association*, 1927: the confidence intervals in the results.
+- CSE 352 lecture material on game trees, expectiminimax and bandits (Prof. Yifan Sun, Stony Brook University, Fall 2026).
 
-## Attribution and scope
+## Attribution
 
-The project idea and expectiminimax requirement come from the student's proposal and CSE 352 project instructions. Pokemon names and themes belong to their respective owners. This educational simulator uses original simplified rules and contains no official sprites or copied battle-engine code. The code was created with AI assistance and should be reviewed and understood before submission. Follow the instructor's report rule: write your analysis yourself using the actual experiments; AI polishing is allowed.
+Pokemon names belong to their respective owners. This is a non-commercial class project with original simplified rules and artwork; it contains no official sprites or copied battle-engine code. The code was written with help from AI coding tools.
